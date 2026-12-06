@@ -322,6 +322,7 @@ a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
                 <th>WhatsApp</th>
                 <th>Pedido ML</th>
                 <th>Status</th>
+                <th>Plus</th>
                 <th>Ativado</th>
                 <th>Computador</th>
                 <th>Ultimo acesso</th>
@@ -427,6 +428,7 @@ function renderDashboard(d) {
   const kpis = [
     { label: 'Total Licencas', value: fmt(L.total), sub: `${fmt(L.active)} ativas · ${fmt(L.blocked)} bloqueadas`, cls: '' },
     { label: 'Ativadas', value: fmt(L.activated), sub: `${fmt(L.pending)} aguardando ativacao`, cls: 'accent-green' },
+    { label: 'Plus em dia', value: fmt(L.plus_em_dia), sub: 'pagamento nos ultimos 30 dias', cls: 'accent-green' },
     { label: 'Geradas Hoje', value: fmt(L.created_today), sub: `${fmt(L.activated_today)} ativadas hoje`, cls: 'accent-primary' },
     { label: 'Esta Semana', value: fmt(L.created_this_week), sub: `${fmt(L.activated_this_week)} ativadas na semana`, cls: '' },
     { label: 'Este Mes', value: fmt(L.created_this_month), sub: `${fmt(L.activated_this_month)} ativadas no mes`, cls: '' },
@@ -569,6 +571,13 @@ function statusBadge(s) {
   return `<span class="badge ${m[s] || 'badge-yellow'}">${esc(s || 'pending')}</span>`;
 }
 
+// Plano Plus (mensal): em dia = pagamento ha no maximo 30 dias.
+function plusBadge(l) {
+  if (Number(l.plus_em_dia) === 1) return `<span style="color:var(--green);font-weight:700" title="Ultimo pagamento: ${fmtDate(l.plus_ultimo_pagamento)}">Ativo ate ${fmtShort(l.plus_vence_em)}</span>`;
+  if (l.plus_ultimo_pagamento) return `<span style="color:var(--red);font-weight:700" title="Venceu em ${fmtDate(l.plus_vence_em)}">Vencido</span>`;
+  return '<span style="color:var(--muted)">Normal</span>';
+}
+
 function renderLicTable(lics) {
   const tbody = document.getElementById('licBody');
   tbody.innerHTML = lics.map((l, i) => {
@@ -582,6 +591,7 @@ function renderLicTable(lics) {
       <td>${esc(l.customer_phone || '—')}</td>
       <td>${esc(l.mercado_livre_order || '—')}</td>
       <td>${statusBadge(l.status)}</td>
+      <td>${plusBadge(l)}</td>
       <td>${activated}</td>
       <td style="max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.device_name || '—')}</td>
       <td>${fmtShort(l.last_seen_at)}</td>
@@ -602,7 +612,7 @@ function toggleLicDetail(tr, idx) {
   if (!l) return;
   const detail = document.createElement('tr');
   detail.className = 'lic-expanded';
-  detail.innerHTML = `<td colspan="10"><div class="detail-grid">
+  detail.innerHTML = `<td colspan="11"><div class="detail-grid">
     <div><span class="detail-label">App:</span> ${esc(l.app_id)}</div>
     <div><span class="detail-label">Chave:</span> ${esc(l.license_key)}</div>
     <div><span class="detail-label">Cliente:</span> ${esc(l.customer_name || '—')}</div>
@@ -610,6 +620,9 @@ function toggleLicDetail(tr, idx) {
     <div><span class="detail-label">WhatsApp:</span> ${esc(l.customer_phone || '—')}</div>
     <div><span class="detail-label">Pedido ML:</span> ${esc(l.mercado_livre_order || '—')}</div>
     <div><span class="detail-label">Status:</span> ${esc(l.status)}</div>
+    <div><span class="detail-label">Plano:</span> ${Number(l.plus_em_dia) === 1 ? 'Plus em dia' : (l.plus_ultimo_pagamento ? 'Plus vencido (volta a ser normal)' : 'Normal (venda unica)')}</div>
+    <div><span class="detail-label">Ultimo pagamento Plus:</span> ${l.plus_ultimo_pagamento ? fmtDate(l.plus_ultimo_pagamento) : '—'}</div>
+    <div><span class="detail-label">Plus vence em:</span> ${l.plus_vence_em ? fmtDate(l.plus_vence_em) : '—'}</div>
     <div><span class="detail-label">Ativacoes:</span> ${l.activation_count || 0}</div>
     <div><span class="detail-label">Dispositivo:</span> ${esc(l.device_name || '—')}</div>
     <div><span class="detail-label">SO:</span> ${esc(l.device_os || '—')}</div>
