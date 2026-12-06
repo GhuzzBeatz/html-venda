@@ -278,6 +278,8 @@ async function gerarChaveGhz(app, cliente, pedidoML) {
   if (document.getElementById('salvarSenha').checked) {
     localStorage.setItem('@GHZ:admin_token', adminToken);
   }
+  // A licenca gerada aqui e sempre a normal (venda unica). O Plus mensal so liga
+  // quando o cliente paga pelo Mercado Pago dentro do aplicativo.
   const body = { p_app_id: app.id, p_customer_name: cliente || null, p_admin_token: adminToken };
   if (app.maxDevices) body.p_max_devices = app.maxDevices;
   if (pedidoML) body.p_mercado_livre_order = pedidoML;
