@@ -434,6 +434,14 @@ function renderDashboard(d) {
     { label: 'Este Mes', value: fmt(L.created_this_month), sub: `${fmt(L.activated_this_month)} ativadas no mes`, cls: '' },
     { label: 'Downloads', value: '...', sub: 'Total de downloads no GitHub', cls: 'accent-green', id: 'kpiDownloads' }
   ];
+  // Apps gratuitos (sem licença, ex.: RYZE DEF): cada PC que aceitou os termos e abriu o app.
+  const FREE_NAMES = { ryzedef: 'RYZE DEF' };
+  (d.free_usage || []).forEach(f => kpis.push({
+    label: `${FREE_NAMES[f.app_id] || f.app_id} · PCs (gratis)`,
+    value: fmt(f.total_pcs),
+    sub: `${fmt(f.new_today)} novos hoje · ${fmt(f.active_today)} usaram hoje · ${fmt(f.active_7d)} em 7 dias`,
+    cls: 'accent-primary'
+  }));
   document.getElementById('kpiRow').innerHTML = kpis.map(k =>
     `<div class="kpi-card ${k.cls}"${k.id ? ` id="${k.id}"` : ''}>
       <div class="kpi-value">${k.value}</div>
@@ -495,6 +503,7 @@ function renderDaily(days) {
 
 // ── Events Table ──
 const EVENT_LABELS = {
+  free_registered: { label: 'PC novo (gratis)', desc: 'Novo computador abriu um app gratuito (sem licenca)', cls: 'badge-green' },
   activated: { label: 'Ativada', desc: 'Licenca ativada no computador do cliente', cls: 'badge-green' },
   validated: { label: 'Login', desc: 'Cliente abriu o app e validou a licenca', cls: 'badge-blue' },
   validated_same_device: { label: 'Login', desc: 'Cliente abriu o app e validou a licenca', cls: 'badge-blue' },
@@ -586,7 +595,7 @@ function renderLicTable(lics) {
       : `<span style="color:var(--red)">&#10007;</span>`;
     return `<tr onclick="toggleLicDetail(this,${i})" data-idx="${i}">
       <td>${esc(l.app_id)}</td>
-      <td><span class="trunc" title="${esc(l.license_key)}">${esc(truncKey(l.license_key))}</span></td>
+      <td>${l.source === 'gratuito' ? '<span class="badge badge-blue" title="App gratuito: este PC aceitou os termos, nao tem licenca">Gratis · sem licenca</span>' : `<span class="trunc" title="${esc(l.license_key)}">${esc(truncKey(l.license_key))}</span>`}</td>
       <td>${esc(l.customer_name || '—')}</td>
       <td>${esc(l.customer_phone || '—')}</td>
       <td>${esc(l.mercado_livre_order || '—')}</td>
@@ -614,7 +623,9 @@ function toggleLicDetail(tr, idx) {
   detail.className = 'lic-expanded';
   detail.innerHTML = `<td colspan="11"><div class="detail-grid">
     <div><span class="detail-label">App:</span> ${esc(l.app_id)}</div>
-    <div><span class="detail-label">Chave:</span> ${esc(l.license_key)}</div>
+    <div><span class="detail-label">Chave:</span> ${l.source === 'gratuito' ? 'Sem licenca (app gratuito)' : esc(l.license_key)}</div>
+    <div><span class="detail-label">IP:</span> ${esc(l.device_ip || l.last_ip || '—')}</div>
+    <div><span class="detail-label">Versao do app:</span> ${esc(l.app_version || '—')}</div>
     <div><span class="detail-label">Cliente:</span> ${esc(l.customer_name || '—')}</div>
     <div><span class="detail-label">Email:</span> ${esc(l.customer_email || '—')}</div>
     <div><span class="detail-label">WhatsApp:</span> ${esc(l.customer_phone || '—')}</div>
